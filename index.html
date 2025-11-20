@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paige | Candidate Assistant</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --bg: #f5f6fb;
+            --panel: #ffffff;
+            --primary: #2f5dff;
+            --primary-muted: rgba(47, 93, 255, 0.08);
+            --border: #e1e4f2;
+            --text: #111321;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .app {
+            width: min(960px, 100%);
+            background: var(--panel);
+            border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        header {
+            padding: 24px 32px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        header p {
+            margin: 6px 0 0;
+            color: #4d5a7c;
+        }
+
+        #chat-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background-image: radial-gradient(circle at 10% 20%, rgba(47, 93, 255, 0.05), transparent 25%);
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.5;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: #f0f3ff;
+            border-bottom-left-radius: 4px;
+        }
+
+        .attachment-list {
+            margin: 12px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .attachment-list li {
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 10px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            border: 1px dashed rgba(255, 255, 255, 0.4);
+        }
+
+        #input-form {
+            padding: 20px 28px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #fff;
+        }
+
+        .input-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label span {
+            font-size: 0.85rem;
+            color: #5b668b;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            resize: vertical;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        input[type="file"] {
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        button[type="submit"] {
+            align-self: flex-end;
+            padding: 12px 26px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 999px;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(47, 93, 255, 0.25);
+        }
+
+        button[type="submit"]:hover {
+            filter: brightness(1.05);
+        }
+
+        .candidate-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            width: 100%;
+        }
+
+        .candidate-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            background: #fff;
+            text-align: left;
+            cursor: pointer;
+            transition: border 0.2s, transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+        }
+
+        .candidate-card:focus,
+        .candidate-card:hover {
+            outline: none;
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(47, 93, 255, 0.18);
+        }
+
+        .candidate-card strong {
+            display: block;
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+        }
+
+        .candidate-card small {
+            display: block;
+            color: #5b668b;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 12px;
+            }
+
+            header,
+            #chat-log,
+            #input-form {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app" aria-live="polite">
+        <header>
+            <h1>Paige</h1>
+            <p>Talent intelligence assistant</p>
+        </header>
+
+        <div id="chat-log" role="log" aria-label="Conversation with Paige"></div>
+
+        <form id="input-form">
+            <div class="input-row">
+                <label for="file-input">
+                    <span>Attach files (résumés, scorecards, etc.)</span>
+                </label>
+                <input type="file" id="file-input" multiple>
+            </div>
+            <div class="input-row">
+                <label for="message-input">
+                    <span>Message Paige</span>
+                </label>
+                <textarea id="message-input" placeholder="Type your question or provide hiring context..."></textarea>
+            </div>
+            <button type="submit">Send to Paige</button>
+        </form>
+    </div>
+
+    <script>
+        const chatLog = document.getElementById('chat-log');
+        const form = document.getElementById('input-form');
+        const messageInput = document.getElementById('message-input');
+        const fileInput = document.getElementById('file-input');
+
+        const state = {
+            awaitingClarification: false,
+            clarificationAsked: false,
+            candidatesShown: false,
+            lastContext: null
+        };
+
+        const CLARIFY_PROMPT = "Do you mean candidates meeting minimum experience or all with required certification?";
+
+        const candidateProfiles = {
+            experience: [
+                {
+                    name: "Avery Chen",
+                    experience: "8 yrs Fleet Ops",
+                    certification: "PMP, CSCP",
+                    location: "Austin, TX",
+                    profileUrl: "#avery"
+                },
+                {
+                    name: "Jordan Ellis",
+                    experience: "6 yrs Warehouse Automation",
+                    certification: "Six Sigma Black Belt",
+                    location: "Raleigh, NC",
+                    profileUrl: "#jordan"
+                },
+                {
+                    name: "Priya Kapoor",
+                    experience: "7 yrs Supply Planning",
+                    certification: "APICS CPIM",
+                    location: "Chicago, IL",
+                    profileUrl: "#priya"
+                }
+            ],
+            certification: [
+                {
+                    name: "Miles Ortega",
+                    experience: "5 yrs Quality Assurance",
+                    certification: "ISO 9001 Lead Auditor",
+                    location: "Denver, CO",
+                    profileUrl: "#miles"
+                },
+                {
+                    name: "Lena Martinez",
+                    experience: "4 yrs Clinical Ops",
+                    certification: "RN, CCRP",
+                    location: "San Diego, CA",
+                    profileUrl: "#lena"
+                },
+                {
+                    name: "Samira Nouri",
+                    experience: "9 yrs Cybersecurity",
+                    certification: "CISSP, CISM",
+                    location: "Remote",
+                    profileUrl: "#samira"
+                }
+            ]
+        };
+
+        function appendMessage(author, text, options = {}) {
+            const bubble = document.createElement('div');
+            bubble.className = `message ${author}`;
+
+            const paragraph = document.createElement('div');
+            paragraph.className = 'message-text';
+            paragraph.textContent = text;
+            bubble.appendChild(paragraph);
+
+            if (options.files && options.files.length) {
+                const list = document.createElement('ul');
+                list.className = 'attachment-list';
+                options.files.forEach(fileName => {
+                    const item = document.createElement('li');
+                    item.textContent = fileName;
+                    list.appendChild(item);
+                });
+                bubble.appendChild(list);
+            }
+
+            chatLog.appendChild(bubble);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function appendCandidateGrid(category) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'candidate-grid';
+            wrapper.setAttribute('role', 'group');
+            wrapper.setAttribute('aria-label', 'Candidate profiles');
+
+            candidateProfiles[category].forEach(profile => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'candidate-card';
+                card.innerHTML = `
+                    <strong>${profile.name}</strong>
+                    <span>${profile.experience}</span>
+                    <small>${profile.certification}</small>
+                    <small>${profile.location}</small>
+                `;
+                card.addEventListener('click', () => {
+                    appendMessage('bot', `${profile.name}'s profile is open. Let me know if you'd like a deeper dive or to start outreach.`);
+                });
+                wrapper.appendChild(card);
+            });
+
+            chatLog.appendChild(wrapper);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function handleUserMessage(rawText) {
+            const text = rawText.trim();
+            if (!text) return;
+
+            const normalized = text.toLowerCase();
+
+            if (normalized.includes('show me qualified candidates')) {
+                appendMessage('bot', CLARIFY_PROMPT);
+                state.awaitingClarification = true;
+                state.clarificationAsked = true;
+                state.candidatesShown = false;
+                return;
+            }
+
+            if (state.awaitingClarification) {
+                if (/minimum/.test(normalized) || /experience/.test(normalized)) {
+                    state.lastContext = 'experience';
+                    presentCandidates('experience');
+                } else if (/certification/.test(normalized) || /credential/.test(normalized)) {
+                    state.lastContext = 'certification';
+                    presentCandidates('certification');
+                } else {
+                    appendMessage('bot', "Thanks for clarifying. Should I prioritize years of experience or the required certification list?");
+                }
+                return;
+            }
+
+            appendMessage('bot', "Paige here - share what you need and I'll zero in on the right talent pools.");
+        }
+
+        function presentCandidates(category) {
+            const descriptor = category === 'experience'
+                ? "Here are candidates who exceed the minimum experience:"
+                : "Here are candidates who hold the required certifications:";
+
+            appendMessage('bot', descriptor);
+            appendCandidateGrid(category);
+            appendMessage('bot', "Did this clarification help you get the right candidates?");
+            state.awaitingClarification = false;
+            state.candidatesShown = true;
+        }
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const files = Array.from(fileInput.files);
+            const text = messageInput.value.trim();
+
+            if (!text && files.length === 0) {
+                return;
+            }
+
+            const userText = text || "Sent attachments";
+            appendMessage('user', userText, { files: files.map(file => file.name) });
+
+            handleUserMessage(userText);
+
+            messageInput.value = '';
+            fileInput.value = '';
+        });
+
+        // Warm welcome from Paige on load
+        appendMessage('bot', "Hi, I'm Paige. Drop any hiring context or say \"Show me qualified candidates\" when you're ready.");
+    </script>
+</body>
+</html>
